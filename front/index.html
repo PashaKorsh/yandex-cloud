@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Гостевая книга</title>
+</head>
+<body>
+  <h1>Гостевая книга</h1>
+  <p>Привет! Здесь вы можете оставить отзыв о нашем сервисе, а также посмотреть несколько последних.</p>
+  <p>Версия фронта: <span id="front_version">1.0.0</span></p>
+
+  <form id="msgForm" onsubmit="submitForm(event)">
+    <label>Почта: <input id="email" type="email" required></label><br>
+    <label>Имя: <input id="name" type="text" required></label><br>
+    <label>Комментарий:<br><textarea id="comment" required></textarea></label><br>
+    <button type="submit">Отправить</button>
+  </form>
+
+  <h2>Сообщения (версия бэкенда: <span id="backend_version">-</span>)</h2>
+  <div id="messages">Загрузка...</div>
+
+<script>
+const API_BASE = '/api';
+
+async function loadMessages() {
+  try {
+    const resp = await fetch(API_BASE + '/getMessages');
+    const data = await resp.json();
+    document.getElementById('backend_version').textContent = data.backend_version || '-';
+    const list = data.messages || [];
+    if (list.length === 0) {
+      document.getElementById('messages').innerText = 'Нет сообщений';
+      return;
+    }
+    document.getElementById('messages').innerHTML = list.map(m => 
+      `<div><small>${new Date(m.created_at * 1000).toLocaleString()}</small><br>
+       <b>${m.name}</b> (${m.email})<br>${m.comment}</div><hr>`).join('');
+  } catch(err) {
+    document.getElementById('messages').innerText = 'Ошибка: ' + err;
+  }
+}
+
+async function submitForm(e) {
+  e.preventDefault();
+  const payload = {
+    email: document.getElementById('email').value,
+    name: document.getElementById('name').value,
+    comment: document.getElementById('comment').value
+  };
+  try {
+    const resp = await fetch(API_BASE + '/uploadMessage', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    if (!resp.ok) throw new Error('Server returned ' + resp.status);
+    document.getElementById('email').value = '';
+    document.getElementById('name').value = '';
+    document.getElementById('comment').value = '';
+    await loadMessages();
+  } catch(err) {
+    alert('Ошибка отправки: ' + err);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadMessages();
+});
+</script>
+</body>
+</html>

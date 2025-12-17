@@ -1,0 +1,9 @@
+CREATE TABLE messages (
+    id Utf8,
+    email Utf8,
+    name Utf8,
+    comment Utf8,
+    created_at Uint64,
+    PRIMARY KEY (id)
+);
+COMMIT;
